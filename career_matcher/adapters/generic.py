@@ -14,8 +14,15 @@ from career_matcher.scraping.url_utils import normalize_url
 
 from .base import CareerSiteAdapter
 
-JOB_PATH = re.compile(r"/(?:job|jobs|career|careers|position|positions|opening|openings|requisition|req)(?:/|[-_])", re.I)
-BAD = re.compile(r"privacy|cookie|login|talent|signup|benefits|facebook|linkedin|instagram", re.I)
+JOB_PATH = re.compile(
+    r"/(?:job|jobs|position|positions|opening|openings|requisition|req)(?:/|[-_])",
+    re.I,
+)
+BAD = re.compile(
+    r"privacy|cookie|login|talent|signup|benefits|facebook|linkedin|instagram|"
+    r"recruitment[- ]fraud|notice[- ]on[- ]recruitment|openings in|openings at",
+    re.I,
+)
 
 
 class GenericHTMLAdapter(CareerSiteAdapter):

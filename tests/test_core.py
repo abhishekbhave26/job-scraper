@@ -4,6 +4,8 @@ import pytest
 
 from career_matcher.adapters.detector import detect_workday
 from career_matcher.adapters.generic import GenericHTMLAdapter
+from career_matcher.adapters.greenhouse import GreenhouseAdapter
+from career_matcher.adapters.workday import WorkdayAdapter
 from career_matcher.matching.keyword_matcher import contains
 from career_matcher.matching.scorer import score_job
 from career_matcher.models import JobDetails, MatchMode, ScrapeContext, SearchCriteria
@@ -15,6 +17,22 @@ def test_workday_branded_and_standard_detection():
     assert detect_workday("https://nvidia.wd5.nvidiajobs.com/External/job/x")
     assert detect_workday("https://acme.wd1.myworkdayjobs.com/en-US/Jobs")
     assert not detect_workday("https://example.com/jobs")
+
+
+def test_workday_locale_path_uses_career_site_not_locale():
+    result = WorkdayAdapter.endpoint_from_url(
+        "https://nvidia.wd5.nvidiajobs.com/en-US/NVIDIAExternalCareerSite"
+    )
+    assert result is not None
+    assert result[0].endswith("/wday/cxs/nvidia/NVIDIAExternalCareerSite/jobs")
+
+
+def test_greenhouse_token_from_dynamic_page_markup():
+    context = ScrapeContext(
+        url="https://www.coreweave.com/careers",
+        html="<div data-board-id='coreweave'></div>",
+    )
+    assert GreenhouseAdapter()._token(context) == "coreweave"
 
 
 def test_url_safety_and_normalization():
@@ -45,8 +63,31 @@ def test_scoring_any_all_and_exclusion():
     assert not score_job(job, criteria).qualified
 
 
+def test_blank_criteria_does_not_award_default_points():
+    job = JobDetails(
+        id="1",
+        title="Engineer",
+        url="https://example.com/job/1",
+        source_adapter="test",
+        description_text="Build systems.",
+    )
+    result = score_job(job, SearchCriteria(careers_url="https://example.com/jobs"))
+    assert result.final_score == 0
+
+
 def test_generic_jsonld_discovery():
     html = '<script type="application/ld+json">' + json.dumps({"@type": "JobPosting", "title": "Engineer", "url": "/job/1", "jobLocation": {"address": {"addressLocality": "Austin"}}}) + "</script>"
     jobs = GenericHTMLAdapter().discover_jobs(ScrapeContext(url="https://example.com/careers", html=html))
     assert jobs[0].title == "Engineer" and jobs[0].location == "Austin"
 
+
+def test_generic_ignores_careers_navigation_links():
+    html = """
+    <a href='/careers/notice-on-recruitment-fraud'>Notice on recruitment fraud</a>
+    <a href='/careers/eu'>Openings in Europe</a>
+    <a href='/jobs/123-engineer'>Software Engineer</a>
+    """
+    jobs = GenericHTMLAdapter().discover_jobs(
+        ScrapeContext(url="https://example.com/careers", html=html)
+    )
+    assert [job.title for job in jobs] == ["Software Engineer"]

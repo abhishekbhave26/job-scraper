@@ -15,13 +15,13 @@ def score_job(job: JobDetails, criteria: SearchCriteria, semantic_score: float |
     excluded = matched(full + "\n" + job.title, criteria.excluded_keywords, *options)
     title_matches = matched(job.title, criteria.target_titles, *options)
     location_matches = matched(job.location or "", criteria.locations, *options)
-    if not criteria.required_keywords: required_ratio = 1.0
+    if not criteria.required_keywords: required_ratio = 0.0
     else: required_ratio = len(required) / len(criteria.required_keywords)
     preferred_ratio = len(preferred) / len(criteria.preferred_keywords) if criteria.preferred_keywords else 0
     required_points = 40 * required_ratio
     preferred_points = 15 * preferred_ratio
-    title_points = 15 * (1 if not criteria.target_titles else bool(title_matches))
-    location_points = 5 * (1 if not criteria.locations else bool(location_matches))
+    title_points = 15 * bool(title_matches)
+    location_points = 5 * bool(location_matches)
     qualification_hits = len(matched(job.qualifications_text or "", criteria.required_keywords, *options))
     responsibility_hits = len(matched(job.responsibilities_text or "", criteria.required_keywords, *options))
     qualification_points = 10 * min(1, qualification_hits / max(1, len(criteria.required_keywords)))
@@ -40,4 +40,3 @@ def score_job(job: JobDetails, criteria: SearchCriteria, semantic_score: float |
         else: deterministic = max(0, deterministic - criteria.exclusion_penalty)
     final = deterministic if semantic_score is None else deterministic * 0.8 + semantic_score * 0.2
     return MatchResult(final_score=round(final, 2), keyword_score=round(deterministic, 2), semantic_score=None if semantic_score is None else round(semantic_score, 2), title_score=title_points, location_score=location_points, matched_required_keywords=required, matched_preferred_keywords=preferred, matched_excluded_keywords=excluded, excerpts=excerpts_for(sections, required + preferred, *options), explanation=explanation or ["No configured keyword or preference matches."], qualified=qualified)
-

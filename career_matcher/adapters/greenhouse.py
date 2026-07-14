@@ -13,8 +13,15 @@ class GreenhouseAdapter(CareerSiteAdapter):
     def supports(self, context): return detect_greenhouse(context.url, context.html)
     def _token(self, context):
         parts = [p for p in urlsplit(context.url).path.split("/") if p]
-        match = re.search(r"boards-api\.greenhouse\.io/v1/boards/([^/]+)", context.html)
-        return match.group(1) if match else (parts[0] if parts else "")
+        patterns = (
+            r"boards-api\.greenhouse\.io/v1/boards/([^/\"']+)",
+            r"data-board-id=[\"']([^\"']+)",
+            r"\bboard\s*:\s*[\"']([^\"']+)[\"']",
+        )
+        for pattern in patterns:
+            if match := re.search(pattern, context.html, re.I):
+                return match.group(1)
+        return parts[0] if parts else ""
     def discover_jobs(self, context):
         token = self._token(context)
         data = self.client.request("GET", f"https://boards-api.greenhouse.io/v1/boards/{token}/jobs?content=true").json()
@@ -22,4 +29,3 @@ class GreenhouseAdapter(CareerSiteAdapter):
     def fetch_job_details(self, job, context):
         data = self.client.request("GET", f"https://boards-api.greenhouse.io/v1/boards/{self._token(context)}/jobs/{job.id}").json()
         return JobDetails(**job.model_dump(), description_text=clean_html(data.get("content", "")))
-

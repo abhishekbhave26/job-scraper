@@ -22,7 +22,8 @@ class WorkdayAdapter(CareerSiteAdapter):
         parts = urlsplit(url)
         bits = [x for x in parts.path.split("/") if x]
         tenant = (parts.hostname or "").split(".")[0]
-        site = bits[0] if bits else "External"
+        site_index = 1 if bits and re.fullmatch(r"[a-z]{2}-[A-Z]{2}", bits[0]) else 0
+        site = bits[site_index] if len(bits) > site_index else "External"
         match = re.search(r'/wday/cxs/([^/]+)/([^/]+)/jobs', html)
         if match: tenant, site = match.groups()
         if not tenant or not site: return None
@@ -80,4 +81,3 @@ class WorkdayAdapter(CareerSiteAdapter):
         response = self.client.request("GET", job.url)
         description = clean_html(response.text); sections = extract_sections(description)
         return JobDetails(**job.model_dump(), description_text=description, responsibilities_text=sections.get("responsibilities"), qualifications_text=sections.get("qualifications"), preferred_qualifications_text=sections.get("preferred"))
-

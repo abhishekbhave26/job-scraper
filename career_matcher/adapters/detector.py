@@ -15,12 +15,12 @@ def detect_workday(url: str, html: str = "") -> bool:
 
 
 def detect_greenhouse(url: str, html: str = "") -> bool:
-    value = f"{url} {html[:200_000]}".lower()
+    value = f"{url} {html}".lower()
     return "greenhouse.io" in value or "boards-api.greenhouse.io" in value
 
 
 def detect_lever(url: str, html: str = "") -> bool:
-    value = f"{url} {html[:200_000]}".lower()
+    value = f"{url} {html}".lower()
     return "jobs.lever.co" in value or "api.lever.co/v0/postings" in value
 
 
@@ -31,4 +31,3 @@ def detection_signals(url: str, html: str) -> list[str]:
     if detect_lever(url, html): signals.append("Lever posting/API signals")
     if "application/ld+json" in html.lower(): signals.append("Schema.org JSON-LD")
     return signals
-
